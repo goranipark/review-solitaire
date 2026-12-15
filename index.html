@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>복습 솔리테어 · 과학 4-2</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- 윗줄: 제목, 점수, 버튼 -->
+    <header class="top">
+      <h1 id="game-title">복습 솔리테어 · 과학 4-2</h1>
+      <div class="stats">
+        <div class="stat"><span class="label">점수</span><span id="score" class="value">0</span></div>
+        <div class="stat"><span class="label">콤보</span><span id="combo" class="value">x0</span></div>
+        <div class="stat"><span class="label">최고</span><span id="best" class="value">0</span></div>
+      </div>
+      <div class="top-buttons">
+        <button type="button" id="btn-help" class="btn ghost">도움말</button>
+        <button type="button" id="btn-new" class="btn">새 게임</button>
+      </div>
+    </header>
+
+    <p class="rotate-hint">화면을 가로로 돌리면 카드가 더 커져요</p>
+
+    <!-- 배치판: 봉우리 3개, 28장 -->
+    <main class="board-wrap">
+      <div id="board" class="board" aria-label="카드 배치판"></div>
+    </main>
+
+    <!-- 아랫줄: 뽑기 더미, 바닥 카드, 도움 버튼 -->
+    <section class="controls">
+      <div class="pile-group">
+        <div class="pile">
+          <button type="button" id="stock" class="pile-slot" aria-label="뽑기 더미에서 한 장 뽑기"></button>
+          <span class="pile-label">뽑기 <b id="stock-count">0</b></span>
+        </div>
+        <div class="pile">
+          <div id="waste" class="pile-slot" aria-live="polite"></div>
+          <span class="pile-label">바닥</span>
+        </div>
+      </div>
+      <div class="action-group">
+        <button type="button" id="btn-wild" class="btn action">★ 와일드 <b id="wild-count">2</b></button>
+        <button type="button" id="btn-undo" class="btn action">↶ 되돌리기 <b id="undo-count">1</b></button>
+      </div>
+    </section>
+
+    <!-- 개념 연결 토스트 전용 줄 (컨트롤을 가리지 않음) -->
+    <div class="toast-slot">
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </div>
+
+    <footer class="credit">제작: 고라니선생 · 카드 그림: AI(Gemini) 생성</footer>
+  </div>
+
+  <!-- 개념 설명 말풍선 -->
+  <div id="tip" class="tip" hidden></div>
+
+  <!-- 결과·막힘·도움말 창 -->
+  <div id="modal" class="modal" hidden>
+    <div id="modal-box" class="modal-box" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <!-- 크기 측정용 (카드 폭 계산값 확인) -->
+  <div id="probe" class="probe" aria-hidden="true"></div>
+
+  <script src="cards.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

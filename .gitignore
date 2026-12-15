@@ -1,0 +1,19 @@
+# 공개 저장소(review-solitaire)에 올리지 않는 파일
+# 기획 문서는 비공개 저장소(review-solitaire-docs)에 따로 보관
+concept.md
+gemini-prompts.md
+CLAUDE.md
+.claude/
+
+# 그림 원본(PNG)은 변환 전 작업 파일이라 올리지 않음. 게임에는 WebP만 씀
+assets/**/*.png
+originals/
+
+# 그림 생성·변환 도구 (게임에는 필요 없음)
+tools/
+node_modules/
+
+# 운영체제가 만드는 파일
+.DS_Store
+Thumbs.db
+desktop.ini
