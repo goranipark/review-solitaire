@@ -5,10 +5,19 @@
    그 밖의 고정 높이(윗줄·아랫단·여백)는 약 116px
    (개념 연결 설명은 화면 가운데 창으로 띄우므로 토스트 줄이 없음) */
 
-/* 글꼴: 주아(제목·숫자·버튼·카드 이름) + 고운돋움(읽는 글). 둘 다 SIL OFL, 쓰는 글자만 남긴 파일 (tools/subset-fonts.mjs) */
+/* 글꼴: 선플라워(제목·숫자·버튼·카드 이름, 중간 500·굵게 700) + 고운돋움(읽는 글).
+   모두 SIL OFL, 쓰는 글자만 남긴 파일 (tools/subset-fonts.mjs)
+   굵기 400·500 → 중간, 600 이상 → 굵게 파일이 쓰임 */
 @font-face {
-  font-family: "Jua";
-  src: url("assets/fonts/jua.woff2") format("woff2");
+  font-family: "Sunflower";
+  src: url("assets/fonts/sunflower-500.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Sunflower";
+  src: url("assets/fonts/sunflower-700.woff2") format("woff2");
+  font-weight: 700;
   font-display: swap;
 }
 @font-face {
@@ -18,7 +27,7 @@
 }
 
 :root {
-  --font-display: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  --font-display: "Sunflower", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
   --font-text: "Gowun Dodum", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
   /* 색: 크림(종이) 단계 + 남색(잉크) 단계. 그 밖의 색은 단원 색(--suit)과 의미 있는 곳에만 */
   --cream: #FFF8EC;      /* 카드·창 바탕 */
@@ -54,7 +63,7 @@ html, body { margin: 0; height: 100%; }
 
 body {
   font-family: var(--font-display);
-  font-synthesis: none; /* 글꼴마다 굵기가 하나뿐이라 가짜 굵게 만들지 않음 */
+  font-synthesis: none; /* 있는 굵기(선플라워 500·700, 고운돋움 400)만 쓰고 가짜 굵게 만들지 않음 */
   color: #fff;
   background:
     url("assets/background.webp") center / cover no-repeat fixed,
@@ -615,7 +624,7 @@ body.small-cards .board .card .corner {
 .credit,
 .rotate-hint,
 .start-best { font-family: var(--font-text); }
-/* 그중 제목처럼 쓰는 줄은 주아 그대로 */
+/* 그중 제목처럼 쓰는 줄은 선플라워 그대로 */
 .modal-box .result-score,
 .modal-box .result-sub,
 .modal-box .link-head { font-family: var(--font-display); }
@@ -647,7 +656,7 @@ body.small-cards .board .card .corner {
 .start-title {
   margin: 0;
   font-size: clamp(40px, min(8vw, 11vh), 88px);
-  font-weight: 400;
+  font-weight: 700;
   line-height: 1.1;
   text-shadow: 0 2px 0 rgba(16, 22, 48, 0.45);
 }
@@ -671,7 +680,7 @@ body.small-cards .board .card .corner {
   cursor: default;
 }
 .start-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
-.start-buttons .btn { min-width: 160px; min-height: 52px; font-size: 20px; font-weight: 400; }
+.start-buttons .btn { min-width: 160px; min-height: 52px; font-size: 20px; font-weight: 700; }
 .start-buttons .btn.primary { background: var(--focus); color: var(--ink); }
 .start-buttons .btn.ghost { background: var(--night); color: #fff; } /* 밝은 지평선 위에서도 읽히게 남색 */
 .start-best { margin: 0; font-size: 16px; color: var(--ink); } /* 밝은 지평선 위라 진한 글씨 */
