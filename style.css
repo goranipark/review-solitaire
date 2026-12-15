@@ -8,7 +8,7 @@
 :root {
   --cream: #FFF8EC;
   --ink: #23263a;
-  --fixed-h: 106px;
+  --fixed-h: 108px;
   --card-w: clamp(28px, min(calc((100vw - 24px) / 10.6), calc((100dvh - var(--fixed-h)) / 4.9)), 150px);
   --card-h: calc(var(--card-w) * 1.4);
   --sx: calc(var(--card-w) * 1.06);   /* 가로 한 칸 간격 */
@@ -260,11 +260,13 @@ body.small-cards .board .card .corner {
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 22px 28px;
+  gap: 22px 48px; /* 카드 묶음과 아이콘 묶음 사이 */
   padding: 4px 12px 12px;
 }
 
-.pile-group, .action-group { display: flex; align-items: center; gap: 16px; }
+.pile-group, .action-group { display: flex; align-items: center; }
+/* 뽑기 더미는 아래 카드가 오른쪽으로 16px 비켜 보이므로 그만큼 더 띄움 */
+.pile-group { gap: 40px; }
 
 .pile { position: relative; }
 
@@ -313,7 +315,7 @@ body.small-cards .board .card .corner {
   pointer-events: none;
 }
 
-.action-group { flex-direction: column; gap: 12px; }
+.action-group { flex-direction: row; gap: 24px; } /* 아이콘은 가로로 나란히 */
 
 /* 와일드·되돌리기: 평평한 둥근 아이콘 + 남은 횟수 점 */
 .icon-btn {
@@ -568,7 +570,6 @@ body.small-cards .board .card .corner {
   .top { justify-content: center; }
   .board-wrap { flex: 0 0 auto; padding-top: 16px; }
   .controls { padding-top: 16px; }
-  .action-group { flex-direction: row; }
 }
 @media (orientation: portrait) and (max-width: 700px) {
   .rotate-hint { display: block; }
