@@ -833,11 +833,11 @@
 
   function showResult(cleared, isNew) {
     const nodes = [];
-    nodes.push(h('h2', '', cleared ? '클리어! 카드를 모두 치웠어요' : '이번 판은 여기까지예요'));
+    nodes.push(h('h2', '', cleared ? '클리어 · 카드를 모두 치웠어요' : '이번 판은 여기까지예요'));
 
     const scoreLine = h('div', 'result-score', fmt(state.score));
     scoreLine.append(h('small', '', '최고 ' + fmt(best)));
-    if (isNew) scoreLine.append(h('span', 'new-record', '새 기록!'));
+    if (isNew) scoreLine.append(h('span', 'new-record', '새 기록'));
     nodes.push(scoreLine);
 
     if (cleared) {
@@ -934,16 +934,16 @@
   }
 
   function showHelp() {
-    const ul = h('ul');
+    const ul = h('ul', 'help-list');
     [
       '바닥 카드보다 숫자가 1 크거나 1 작은 카드를 누르면 바닥으로 가요. 무늬는 달라도 돼요.',
       '8과 1도 이어져요. 8 위에 1, 1 위에 8을 낼 수 있어요.',
       '낼 카드가 없으면 뽑기 더미를 눌러요. 이때 콤보가 끊겨요.',
-      '같은 무늬 카드를 순서대로 내면 개념 연결! 30점을 더 받고, 두 개념이 어떻게 이어지는지 알려 줘요.',
+      '같은 무늬 카드를 순서대로 내면 개념 연결이에요. 30점을 더 받고, 두 개념이 어떻게 이어지는지 알려 줘요.',
       '카드를 길게 누르면 개념 설명이 나와요. 마우스는 카드 위에 올려 두면 돼요.',
       '와일드(한 판에 2번): 바닥에 놓으면 다음에 아무 카드나 낼 수 있어요.',
       '되돌리기(한 판에 1번): 바로 전에 한 것을 취소해요.',
-      '배치판의 카드 28장을 모두 치우면 클리어!'
+      '배치판의 카드 28장을 모두 치우면 클리어예요.'
     ].forEach(function (t) { ul.append(h('li', '', t)); });
 
     const score = h('p', 'bonus-line', '점수: 카드 1장마다 10 × 콤보 · 개념 연결 +30 · 맨 윗줄 카드 +50 · 클리어 +300 (남은 뽑기 카드 1장마다 +20)');
