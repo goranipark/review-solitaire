@@ -1,13 +1,14 @@
-/* 과학 개념 솔리테어 — 화면 스타일
+/* 복습 솔리테어 — 화면 스타일
    카드 크기는 --card-w 하나로 전체 배치를 조절한다.
    가로 기준: 맨 아랫줄 10장 + 사이 간격 = 카드 폭 × 약 10.54
    세로 기준: 배치판(카드 높이 × 2.5) + 컨트롤 줄(카드 높이 × 1) = 카드 폭 × 4.9
-   그 밖의 고정 높이(윗줄·토스트 줄·아랫단·여백)는 약 160px */
+   그 밖의 고정 높이(윗줄·아랫단·여백)는 약 106px
+   (개념 연결 설명은 화면 가운데 창으로 띄우므로 토스트 줄이 없음) */
 
 :root {
   --cream: #FFF8EC;
   --ink: #23263a;
-  --fixed-h: 160px;
+  --fixed-h: 106px;
   --card-w: clamp(28px, min(calc((100vw - 24px) / 10.6), calc((100dvh - var(--fixed-h)) / 4.9)), 150px);
   --card-h: calc(var(--card-w) * 1.4);
   --sx: calc(var(--card-w) * 1.06);   /* 가로 한 칸 간격 */
@@ -200,19 +201,22 @@ button { font: inherit; }
 
 /* 와일드 */
 .card.wild {
+  /* 금색 카드: 뒷면 가운데 팔각 별을 남색으로 크게 */
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: calc(var(--w) * 0.04);
-  background: conic-gradient(#2E3A78 0 25%, #2F8F4E 0 50%, #2A8FC7 0 75%, #D9502E 0);
-  border: max(2px, calc(var(--w) * 0.04)) solid var(--cream);
-  color: #fff;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
-  font-weight: 900;
+  gap: calc(var(--w) * 0.05);
+  background:
+    linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.55) 45%, transparent 60%),
+    linear-gradient(145deg, #fff1b8 0%, #f2c94c 30%, #d6a021 55%, #f7dc85 78%, #c99318 100%);
+  border: max(2px, calc(var(--w) * 0.035)) solid #b8860b;
+  box-shadow: inset 0 0 0 max(2px, calc(var(--w) * 0.04)) #fff6d6;
+  color: #2E3A78;
 }
-.card.wild .star { font-size: calc(var(--w) * 0.45); line-height: 1; }
-.card.wild .wild-text { font-size: calc(var(--w) * 0.16); }
+.card.wild .star { width: calc(var(--w) * 0.56); height: calc(var(--w) * 0.56); filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.7)); }
+.card.wild .star path { fill: #2E3A78; }
+.card.wild .wild-text { font-size: calc(var(--w) * 0.16); font-weight: 900; letter-spacing: 0.05em; }
 
 /* 카드가 작을 때(세로 휴대폰): 숫자+무늬만 크게 */
 body.small-cards .board .card.face { padding: 2px; justify-content: center; }
@@ -275,7 +279,14 @@ body.small-cards .board .card .corner {
 }
 .pile-slot .card { --w: var(--ctrl-w); }
 
-#stock { cursor: pointer; touch-action: manipulation; }
+#stock { position: relative; cursor: pointer; touch-action: manipulation; }
+/* 쌓인 뒷면 카드: 맨 위 카드가 슬롯 자리에 오고, 아래 카드들이 오른쪽 아래로 4px씩 비켜 보임 */
+#stock .card.stack {
+  position: absolute;
+  left: calc((var(--n) - 1 - var(--k)) * 4px);
+  top: calc((var(--n) - 1 - var(--k)) * 4px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
 #stock.empty {
   border: 2px dashed rgba(255, 255, 255, 0.5);
   cursor: default;
@@ -302,39 +313,43 @@ body.small-cards .board .card .corner {
   pointer-events: none;
 }
 
-.action-group { flex-direction: column; gap: 8px; }
-.btn.action { width: 150px; }
+.action-group { flex-direction: column; gap: 12px; }
 
-/* ---------- 토스트 ---------- */
-.toast-slot {
-  height: 54px;
+/* 와일드·되돌리기: 평평한 둥근 아이콘 + 남은 횟수 점 */
+.icon-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 4px;
+  border: none;
+  border-radius: 14px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.icon-disc {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0 10px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
 }
+.icon-disc svg { width: 30px; height: 30px; }
+.wild-btn .icon-disc { background: linear-gradient(145deg, #fff1b8, #f2c94c 45%, #d6a021); }
+.wild-btn svg { fill: #2E3A78; }
+.undo-btn .icon-disc { background: var(--cream); }
+.undo-btn svg { stroke: #23263a; }
+.icon-btn:active .icon-disc { transform: scale(0.94); }
+.icon-btn:disabled { cursor: default; }
+.icon-btn:disabled .icon-disc { opacity: 0.35; transform: none; }
+.icon-btn:focus-visible { outline: 3px solid #ffd54a; outline-offset: 2px; }
+.pips { display: flex; gap: 5px; height: 8px; }
+.pip { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.8); }
+.pip.on { background: #fff; border-color: #fff; }
 
-.toast {
-  max-width: min(960px, 96vw);
-  padding: 7px 16px;
-  border-radius: 12px;
-  border-left: 6px solid var(--suit, #ffd54a);
-  background: rgba(16, 22, 48, 0.92);
-  font-size: 15px;
-  line-height: 1.35;
-  opacity: 0;
-  transform: translateY(6px);
-  transition: opacity 0.2s, transform 0.2s;
-  pointer-events: none;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.toast.show { opacity: 1; transform: none; pointer-events: auto; cursor: pointer; }
-.toast .pair { font-weight: 800; color: #ffd54a; }
-.toast .bonus { font-weight: 800; color: #9ff0a8; margin-left: 4px; }
-
+/* ---------- 토스트 ---------- */
 .credit {
   padding: 2px 8px 6px;
   font-size: 12px;
@@ -493,6 +508,58 @@ body.small-cards .board .card .corner {
 .modal-buttons .btn { background: #2E3A78; color: #fff; }
 .modal-buttons .btn.secondary { background: #e6dfcf; color: var(--ink); }
 
+/* ---------- 개념 연결 창 ---------- */
+.modal-box.link-box {
+  width: min(560px, 100%);
+  border-top: 8px solid var(--suit);
+  text-align: center;
+}
+.link-head { display: flex; justify-content: center; gap: 8px; margin: 0 0 6px !important; }
+.link-badge {
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--suit);
+  color: #fff;
+  font-weight: 800;
+  font-size: 15px;
+}
+.link-bonus { padding: 3px 10px; border-radius: 999px; background: #e3f6e5; color: #1d6b2c; font-weight: 800; font-size: 15px; }
+.link-box h2 { font-size: 22px; }
+.link-pair { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 10px 0; }
+.link-arrow { font-size: 30px; font-weight: 900; color: var(--suit); }
+.link-mini {
+  width: 112px;
+  aspect-ratio: 5 / 7;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border: 3px solid var(--suit);
+  border-radius: 10px;
+  background: var(--cream);
+}
+.link-mini-rank { color: var(--suit); font-weight: 900; font-size: 17px; text-align: left; line-height: 1; }
+.link-mini .art {
+  flex: 1;
+  margin: 4px 0;
+  border-radius: 6px;
+  background: center / contain no-repeat;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.link-mini .art.no-img { background-color: var(--suit); color: #fff; }
+.link-mini .art .big { font-size: 44px; line-height: 1; }
+.link-mini-name { font-size: 13px; font-weight: 800; line-height: 1.15; word-break: keep-all; }
+.link-next { font-size: 18px; line-height: 1.6 !important; margin: 8px 0 !important; word-break: keep-all; }
+.link-box .modal-buttons { justify-content: center; }
+.link-box .modal-buttons .btn { min-width: 160px; min-height: 48px; font-size: 17px; background: var(--suit); }
+.link-box .modal-buttons .btn:disabled { opacity: 0.45; cursor: default; }
+
+@media (max-height: 480px) {
+  .link-mini { width: 84px; }
+  .link-next { font-size: 16px; }
+}
+
 /* 크기 측정용 */
 .probe { position: absolute; visibility: hidden; width: var(--card-w); height: 0; pointer-events: none; }
 
@@ -502,9 +569,6 @@ body.small-cards .board .card .corner {
   .board-wrap { flex: 0 0 auto; padding-top: 16px; }
   .controls { padding-top: 16px; }
   .action-group { flex-direction: row; }
-  .btn.action { width: auto; }
-  .toast { font-size: 14px; -webkit-line-clamp: 4; }
-  .toast-slot { height: auto; min-height: 84px; }
 }
 @media (orientation: portrait) and (max-width: 700px) {
   .rotate-hint { display: block; }
@@ -516,5 +580,4 @@ body.small-cards .board .card .corner {
 @media (prefers-reduced-motion: reduce) {
   .shake, .flip-in { animation: none; }
   .flyer { transition: none; }
-  .toast { transition: none; }
 }

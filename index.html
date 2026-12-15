@@ -24,17 +24,17 @@
 
     <p class="rotate-hint">화면을 가로로 돌리면 카드가 더 커져요</p>
 
-    <!-- 배치판: 봉우리 3개, 28장 -->
+    <!-- 배치판: 28장, 모양은 판마다 무작위 -->
     <main class="board-wrap">
       <div id="board" class="board" aria-label="카드 배치판"></div>
     </main>
 
-    <!-- 아랫줄: 뽑기 더미, 바닥 카드, 도움 버튼 -->
+    <!-- 아랫줄: 뽑기 더미, 바닥 카드, 와일드·되돌리기 아이콘 -->
     <section class="controls">
       <div class="pile-group">
         <div class="pile">
+          <!-- 숫자 대신 카드가 쌓인 모습 (5장까지, 4장 이하면 남은 만큼) -->
           <button type="button" id="stock" class="pile-slot" aria-label="뽑기 더미에서 한 장 뽑기"></button>
-          <span class="pile-label">뽑기 <b id="stock-count">0</b></span>
         </div>
         <div class="pile">
           <div id="waste" class="pile-slot" aria-live="polite"></div>
@@ -42,15 +42,21 @@
         </div>
       </div>
       <div class="action-group">
-        <button type="button" id="btn-wild" class="btn action">★ 와일드 <b id="wild-count">2</b></button>
-        <button type="button" id="btn-undo" class="btn action">↶ 되돌리기 <b id="undo-count">1</b></button>
+        <!-- 평평한 아이콘 버튼. 아래 점은 남은 횟수 (채운 점 = 남음) -->
+        <button type="button" id="btn-wild" class="icon-btn wild-btn" title="와일드">
+          <span class="icon-disc" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12.00 0.50L13.30 8.86L16.95 7.05L15.14 10.70L23.50 12.00L15.14 13.30L16.95 16.95L13.30 15.14L12.00 23.50L10.70 15.14L7.05 16.95L8.86 13.30L0.50 12.00L8.86 10.70L7.05 7.05L10.70 8.86Z"/></svg>
+          </span>
+          <span class="pips" id="wild-pips" aria-hidden="true"></span>
+        </button>
+        <button type="button" id="btn-undo" class="icon-btn undo-btn" title="되돌리기">
+          <span class="icon-disc" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M9 5L3.5 10.5 9 16" fill="none" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 10.5H14a6 6 0 0 1 0 12h-3" fill="none" stroke-width="2.8" stroke-linecap="round"/></svg>
+          </span>
+          <span class="pips" id="undo-pips" aria-hidden="true"></span>
+        </button>
       </div>
     </section>
-
-    <!-- 개념 연결 토스트 전용 줄 (컨트롤을 가리지 않음) -->
-    <div class="toast-slot">
-      <div id="toast" class="toast" role="status" aria-live="polite"></div>
-    </div>
 
     <footer class="credit">제작: 고라니선생 · 카드 그림: AI(Gemini) 생성</footer>
   </div>
@@ -58,7 +64,7 @@
   <!-- 개념 설명 말풍선 -->
   <div id="tip" class="tip" hidden></div>
 
-  <!-- 결과·막힘·도움말 창 -->
+  <!-- 개념 연결·결과·막힘·도움말 창 -->
   <div id="modal" class="modal" hidden>
     <div id="modal-box" class="modal-box" role="dialog" aria-modal="true"></div>
   </div>

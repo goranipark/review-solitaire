@@ -22,34 +22,64 @@
   const STOCK_COUNT = 23;
   const WILDS_PER_GAME = 2;
   const UNDOS_PER_GAME = 1;
+  const STOCK_SHOW = 5; // 뽑기 더미에 쌓아 보여 줄 최대 장수
 
-  // ===== 배치판 좌표와 덮는 카드 목록 =====
-  // x: 가로 칸 위치(맨 아랫줄 왼쪽 끝 = 0), row: 줄(0 = 꼭대기)
-  // cover: 이 카드를 덮고 있는 아랫줄 카드 2장의 번호
-  const LAYOUT = buildLayout();
+  // ===== 배치판 모양 =====
+  // 모든 모양은 28장, 가로 10칸(x 0~9) × 4줄(row 0~3) 안에 들어감 → 화면 크기 계산은 그대로
+  // 줄마다 반 칸씩 엇갈림: row 0·2는 x가 .5, row 1·3은 정수
+  // 새 게임마다 모양 하나를 무작위로 고르고, 좌우 뒤집기도 무작위
+  const SHAPES = [
+    { name: '봉우리 셋', rows: [
+      [1.5, 4.5, 7.5],
+      [1, 2, 4, 5, 7, 8],
+      [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5],
+      [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]] },
+    { name: '큰 산', rows: [
+      [3.5, 4.5, 5.5],
+      [2, 3, 4, 5, 6, 7],
+      [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5],
+      [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]] },
+    { name: '쌍둥이 산', rows: [
+      [1.5, 2.5, 6.5, 7.5],
+      [1, 2, 3, 6, 7, 8],
+      [0.5, 1.5, 2.5, 3.5, 5.5, 6.5, 7.5, 8.5],
+      [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]] },
+    { name: '골짜기', rows: [
+      [0.5, 1.5, 7.5, 8.5],
+      [0, 1, 2, 7, 8, 9],
+      [0.5, 1.5, 2.5, 3.5, 5.5, 6.5, 7.5, 8.5],
+      [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]] },
+    { name: '다이아몬드', rows: [
+      [3.5, 4.5, 5.5],
+      [1, 2, 3, 4, 5, 6, 7, 8],
+      [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5],
+      [1, 2, 3, 4, 5, 6, 7, 8]] },
+    { name: '계단', rows: [
+      [6.5, 7.5, 8.5],
+      [4, 5, 6, 7, 8, 9],
+      [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5],
+      [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]] }
+  ];
 
-  function buildLayout() {
+  // 모양 → 칸 목록. cover: 바로 아랫줄에서 이 카드와 겹치는 카드 번호 (가로 거리 1 미만)
+  // peak: 맨 윗줄 카드 (치우면 +50)
+  function buildLayout(shape, mirror) {
     const slots = [];
-    // 0~2: 봉우리 꼭대기 3장
-    for (let p = 0; p < 3; p++) {
-      slots.push({ row: 0, x: 3 * p + 1.5, cover: [3 + 2 * p, 4 + 2 * p], peak: true });
-    }
-    // 3~8: 둘째 줄 6장 (봉우리마다 2장)
-    for (let p = 0; p < 3; p++) {
-      for (let j = 0; j < 2; j++) {
-        slots.push({ row: 1, x: 3 * p + j + 1, cover: [9 + 3 * p + j, 10 + 3 * p + j] });
-      }
-    }
-    // 9~17: 셋째 줄 9장
-    for (let k = 0; k < 9; k++) {
-      slots.push({ row: 2, x: k + 0.5, cover: [18 + k, 19 + k] });
-    }
-    // 18~27: 맨 아랫줄 10장 (처음부터 앞면)
-    for (let i = 0; i < 10; i++) {
-      slots.push({ row: 3, x: i, cover: [] });
-    }
+    shape.rows.forEach(function (xs, row) {
+      xs.forEach(function (x) {
+        slots.push({ row: row, x: mirror ? 9 - x : x, cover: [], peak: row === 0 });
+      });
+    });
+    slots.forEach(function (a) {
+      slots.forEach(function (b, j) {
+        if (b.row === a.row + 1 && Math.abs(b.x - a.x) < 1) a.cover.push(j);
+      });
+    });
     return slots;
   }
+
+  let LAYOUT = null;      // 이번 판의 칸 목록
+  let lastShape = -1;     // 같은 모양이 연달아 나오지 않게
 
   // ===== 화면 요소 =====
   const $ = function (id) { return document.getElementById(id); };
@@ -61,15 +91,13 @@
     best: $('best'),
     board: $('board'),
     stock: $('stock'),
-    stockCount: $('stock-count'),
     waste: $('waste'),
     wildBtn: $('btn-wild'),
-    wildCount: $('wild-count'),
+    wildPips: $('wild-pips'),
     undoBtn: $('btn-undo'),
-    undoCount: $('undo-count'),
+    undoPips: $('undo-pips'),
     newBtn: $('btn-new'),
     helpBtn: $('btn-help'),
-    toast: $('toast'),
     tip: $('tip'),
     modal: $('modal'),
     modalBox: $('modal-box'),
@@ -81,7 +109,6 @@
   let undoSnap = null;    // 직전 한 수의 상태 스냅샷
   let best = loadBest();
   let prevFaceUp = null;  // 직전 그리기 때 앞면이던 칸 (뒤집기 애니메이션용)
-  let toastTimer = null;
   let tipTimer = null;
   let wildSerial = 0;
 
@@ -126,6 +153,12 @@
   }
 
   function newGame() {
+    // 모양 고르기 (바로 앞 판과 다른 모양)
+    let pick;
+    do { pick = Math.floor(Math.random() * SHAPES.length); } while (pick === lastShape && SHAPES.length > 1);
+    lastShape = pick;
+    LAYOUT = buildLayout(SHAPES[pick], Math.random() < 0.5);
+    el.board.setAttribute('aria-label', '카드 배치판 · ' + SHAPES[pick].name + ' 모양');
     const deck = shuffle(makePool()).slice(0, BOARD_COUNT + 1 + STOCK_COUNT);
     state = {
       slots: deck.slice(0, BOARD_COUNT).map(function (card) { return { card: card, removed: false }; }),
@@ -140,12 +173,14 @@
       linkBySuit: {},
       links: [],         // 연결 기록 (중복 포함)
       clearBonus: 0,
+      shape: SHAPES[pick].name,
       over: false
     };
     DATA.suits.forEach(function (s) { state.linkBySuit[s.id] = 0; });
     undoSnap = null;
     prevFaceUp = null;
-    hideToast();
+    linkOpen = false;
+    afterLink = [];
     closeModal();
     render();
   }
@@ -257,7 +292,7 @@
       state.linkCount++;
       state.linkBySuit[card.data.suit]++;
       state.links.push({ from: pair[0].data, to: pair[1].data });
-      showLinkToast(pair[0].data, pair[1].data);
+      showLinkPopup(pair[0].data, pair[1].data);
     }
 
     render();
@@ -269,10 +304,12 @@
     if (state.over) return;
     if (state.stock.length === 0) { shake(el.stock); return; }
     undoSnap = takeSnapshot();
+    const flyer = makeFlyer(el.stock.lastElementChild);
     state.waste.push(state.stock.pop());
     state.moves++;
     state.combo = 0; // 뽑기 더미를 쓰면 콤보가 끊김
     render();
+    flyToWaste(flyer);
     afterMove();
   }
 
@@ -294,7 +331,6 @@
     restoreSnapshot(undoSnap);
     undoSnap = null;
     state.undoLeft--;
-    hideToast();
     closeModal();
     prevFaceUp = null; // 되돌린 뒤에는 뒤집기 애니메이션 없이 그림
     render();
@@ -327,7 +363,11 @@
       isNew = true;
     }
     render();
-    setTimeout(function () { showResult(cleared, isNew); }, FLY_MS + 250);
+    setTimeout(function () {
+      // 개념 연결 창이 열려 있으면 그 창을 닫은 뒤에 결과를 보여 줌
+      if (linkOpen) { afterLink.push(function () { showResult(cleared, isNew); }); return; }
+      showResult(cleared, isNew);
+    }, FLY_MS + 250);
   }
 
   // ===== 그리기 =====
@@ -372,9 +412,18 @@
     prevFaceUp = faceNow;
     el.board.replaceChildren(frag);
 
-    // 뽑기 더미
+    // 뽑기 더미: 숫자 없이 뒷면 카드가 쌓인 모습 (최대 STOCK_SHOW장, 그보다 적으면 남은 만큼)
     if (state.stock.length > 0) {
-      el.stock.replaceChildren(makeBack());
+      const n = Math.min(state.stock.length, STOCK_SHOW);
+      const backs = [];
+      for (let k = 0; k < n; k++) {
+        const b = makeBack();
+        b.classList.add('stack');
+        b.style.setProperty('--k', String(k)); // 0 = 맨 아래, 위로 갈수록 조금씩 왼쪽 위로
+        backs.push(b);
+      }
+      el.stock.replaceChildren.apply(el.stock, backs);
+      el.stock.style.setProperty('--n', String(n));
       el.stock.classList.remove('empty');
     } else {
       const mark = document.createElement('span');
@@ -383,7 +432,9 @@
       el.stock.replaceChildren(mark);
       el.stock.classList.add('empty');
     }
-    el.stockCount.textContent = String(state.stock.length);
+    el.stock.setAttribute('aria-label', state.stock.length > 0
+      ? '뽑기 더미에서 한 장 뽑기 (' + state.stock.length + '장 남음)'
+      : '뽑기 더미가 비었어요');
     el.stock.disabled = state.over;
 
     // 바닥 카드
@@ -393,10 +444,19 @@
     el.waste.replaceChildren(topEl);
 
     // 도움 버튼
-    el.wildCount.textContent = String(state.wildsLeft);
+    // 와일드·되돌리기 아이콘: 남은 횟수는 점으로
+    setPips(el.wildPips, state.wildsLeft, WILDS_PER_GAME);
+    setPips(el.undoPips, state.undoLeft, UNDOS_PER_GAME);
     el.wildBtn.disabled = !canWild();
-    el.undoCount.textContent = String(state.undoLeft);
     el.undoBtn.disabled = !canUndo();
+    el.wildBtn.setAttribute('aria-label', '와일드 쓰기 (' + state.wildsLeft + '번 남음)');
+    el.undoBtn.setAttribute('aria-label', '한 수 되돌리기 (' + state.undoLeft + '번 남음)');
+  }
+
+  function setPips(box, left, total) {
+    const dots = [];
+    for (let k = 0; k < total; k++) dots.push(h('span', 'pip' + (k < left ? ' on' : '')));
+    box.replaceChildren.apply(box, dots);
   }
 
   function makeFace(card) {
@@ -434,13 +494,21 @@
     return b;
   }
 
+  // 카드 뒷면 가운데에 있는 팔각 별 (와일드 카드·와일드 아이콘에 같이 씀)
+  const STAR_PATH = 'M12.00 0.50L13.30 8.86L16.95 7.05L15.14 10.70L23.50 12.00L15.14 13.30L16.95 16.95L13.30 15.14L12.00 23.50L10.70 15.14L7.05 16.95L8.86 13.30L0.50 12.00L8.86 10.70L7.05 7.05L10.70 8.86Z';
+
+  // 와일드 카드: 금색 카드 + 뒷면의 팔각 별
   function makeWild() {
     const w = document.createElement('div');
     w.className = 'card wild';
     w.setAttribute('aria-label', '와일드 카드: 아무 카드나 낼 수 있어요');
-    const star = document.createElement('span');
-    star.className = 'star';
-    star.textContent = '★';
+    const star = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    star.setAttribute('viewBox', '0 0 24 24');
+    star.setAttribute('class', 'star');
+    star.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', STAR_PATH);
+    star.appendChild(path);
     const t = document.createElement('span');
     t.className = 'wild-text';
     t.textContent = '와일드';
@@ -491,6 +559,8 @@
     const f = cardEl.cloneNode(true);
     f.classList.remove('flip-in', 'shake');
     f.classList.add('flyer');
+    f.classList.remove('stack');
+    f.style.setProperty('--w', r.width + 'px'); // 원래 자리의 카드 폭 그대로
     f.style.left = r.left + 'px';
     f.style.top = r.top + 'px';
     f.style.zIndex = '';
@@ -636,30 +706,7 @@
     el.tip.hidden = true;
   }
 
-  // ===== 개념 연결 토스트 =====
-  function showLinkToast(from, to) {
-    const s = SUIT[from.suit];
-    const pair = document.createElement('span');
-    pair.className = 'pair';
-    pair.textContent = sym(from.suit) + ' ' + from.name + ' → ' + to.name;
-    const bonus = document.createElement('span');
-    bonus.className = 'bonus';
-    bonus.textContent = '+30';
-    el.toast.replaceChildren(pair, bonus, document.createTextNode(' | ' + from.next));
-    el.toast.style.setProperty('--suit', s.color);
-    el.toast.classList.add('show');
-
-    // 글자 수에 비례한 표시 시간: 1.5초 + 글자당 0.07초, 3~8초
-    const len = from.next.length + from.name.length + to.name.length;
-    const ms = Math.max(3000, Math.min(8000, 1500 + len * 70));
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(hideToast, ms);
-  }
-
-  function hideToast() {
-    clearTimeout(toastTimer);
-    el.toast.classList.remove('show');
-  }
+  // (개념 연결 창은 창 함수들 아래에 있음)
 
   // ===== 창 =====
   // 창은 한 번에 하나만. 열려 있는 동안 뒤 화면은 inert로 막아 포커스가 빠져나가지 않게 함
@@ -688,6 +735,8 @@
     if (el.modal.hidden) return;
     el.modal.hidden = true;
     el.modalBox.replaceChildren();
+    el.modalBox.className = 'modal-box';
+    el.modalBox.style.removeProperty('--suit');
     el.app.inert = false;
     // 창을 열기 전 포커스 자리로 돌려놓기
     if (focusBeforeModal && focusBeforeModal.isConnected) focusBeforeModal.focus({ preventScroll: true });
@@ -708,9 +757,68 @@
     return b;
   }
 
+  // ===== 개념 연결 창 =====
+  // 같은 단원 ±1로 이으면 화면 가운데에 연결 설명을 띄우고, [확인]을 눌러야 닫힘
+  // 확인 버튼은 잠깐(LINK_READ_MS) 뒤에 눌림 → 바로 넘기지 말고 한 번 읽게 함
+  const LINK_READ_MS = 1500;
+  let linkOpen = false;
+  let afterLink = []; // 연결 창이 닫힌 뒤 띄울 창(막힘·결과)
+
+  function linkMini(d) {
+    const m = h('div', 'link-mini');
+    m.style.setProperty('--suit', SUIT[d.suit].color);
+    m.append(h('span', 'link-mini-rank', d.rank + ' ' + sym(d.suit)));
+    const art = h('div', 'art');
+    setArt(art, d);
+    m.append(art, h('span', 'link-mini-name', d.name));
+    return m;
+  }
+
+  function showLinkPopup(from, to) {
+    linkOpen = true;
+    const head = h('p', 'link-head');
+    head.append(h('span', 'link-badge', '개념 연결'), h('span', 'link-bonus', '+30점'));
+
+    const pair = h('div', 'link-pair');
+    pair.append(linkMini(from), h('span', 'link-arrow', '→'), linkMini(to));
+
+    const ok = button('읽는 중…', closeLinkPopup);
+    ok.disabled = true;
+    const btns = h('div', 'modal-buttons');
+    btns.append(ok);
+
+    openModal([
+      head,
+      h('h2', '', sym(from.suit) + ' ' + from.name + ' → ' + to.name),
+      pair,
+      h('p', 'link-next', from.next),
+      btns
+    ]);
+    el.modalBox.classList.add('link-box');
+    el.modalBox.style.setProperty('--suit', SUIT[from.suit].color);
+
+    setTimeout(function () {
+      if (!ok.isConnected) return;
+      ok.disabled = false;
+      ok.textContent = '확인했어요';
+      ok.focus({ preventScroll: true });
+    }, LINK_READ_MS);
+  }
+
+  function closeLinkPopup() {
+    linkOpen = false;
+    closeModal();
+    // 기다리던 창(막힘·결과)이 있으면 이어서 띄움
+    const next = afterLink;
+    afterLink = [];
+    next.forEach(function (fn) { fn(); });
+  }
+
   // 뽑기 더미가 비고 낼 카드가 없을 때
   function showStuck() {
     if (state.over || state.stock.length > 0 || hasMove()) return;
+    // 개념 연결 창이 열려 있으면 그 창을 닫은 뒤에 띄움
+    if (linkOpen) { afterLink.push(showStuck); return; }
     const btns = h('div', 'modal-buttons');
     btns.append(button('여기서 끝내기', function () { closeModal(); finishGame(false); }, true));
     // 와일드가 있으면 와일드가 주 버튼, 없으면 되돌리기가 주 버튼
@@ -838,7 +946,7 @@
       '배치판의 카드 28장을 모두 치우면 클리어!'
     ].forEach(function (t) { ul.append(h('li', '', t)); });
 
-    const score = h('p', 'bonus-line', '점수: 카드 1장마다 10 × 콤보 · 개념 연결 +30 · 봉우리 꼭대기 카드 +50 · 클리어 +300 (남은 뽑기 카드 1장마다 +20)');
+    const score = h('p', 'bonus-line', '점수: 카드 1장마다 10 × 콤보 · 개념 연결 +30 · 맨 윗줄 카드 +50 · 클리어 +300 (남은 뽑기 카드 1장마다 +20)');
     const btns = h('div', 'modal-buttons');
     btns.append(button('알겠어요', closeModal));
     openModal([h('h2', '', '놀이 방법'), ul, score, btns], { closable: true });
@@ -864,7 +972,6 @@
       if (!state.over && state.moves > 0) { confirmNewGame(); return; }
       newGame();
     });
-    el.toast.addEventListener('click', hideToast);
     // 결과·도움말 창은 Esc로 닫기 (막힘 창은 반드시 하나를 고르게 함)
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && !el.modal.hidden && modalClosable) closeModal();
@@ -886,7 +993,9 @@
     ranksConnect: ranksConnect,
     isLink: isLink,
     orderPair: orderPair,
-    LAYOUT: LAYOUT
+    get LAYOUT() { return LAYOUT; },
+    SHAPES: SHAPES,
+    buildLayout: buildLayout
   };
 
   init();
