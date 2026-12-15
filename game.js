@@ -101,7 +101,13 @@
     tip: $('tip'),
     modal: $('modal'),
     modalBox: $('modal-box'),
-    probe: $('probe')
+    probe: $('probe'),
+    start: $('start'),
+    startSet: $('start-set'),
+    startFan: $('start-fan'),
+    startBtn: $('btn-start'),
+    startHelpBtn: $('btn-start-help'),
+    startBest: $('start-best')
   };
 
   // ===== 상태 =====
@@ -737,7 +743,7 @@
     el.modalBox.replaceChildren();
     el.modalBox.className = 'modal-box';
     el.modalBox.style.removeProperty('--suit');
-    el.app.inert = false;
+    el.app.inert = !el.start.hidden; // 시작 화면이 떠 있으면 게임 화면은 계속 막아 둠
     // 창을 열기 전 포커스 자리로 돌려놓기
     if (focusBeforeModal && focusBeforeModal.isConnected) focusBeforeModal.focus({ preventScroll: true });
     focusBeforeModal = null;
@@ -959,6 +965,38 @@
     document.body.classList.toggle('small-cards', w < 64);
   }
 
+  // ===== 시작 화면 =====
+  // 단원마다 1번 카드를 부채꼴로 펼쳐 보여 줌 (눌러도 아무 일 없음)
+  function showStart() {
+    el.startSet.textContent = META.set;
+    const fan = [];
+    const rots = [-14, -5, 5, 14];
+    const lifts = [0.1, 0, 0, 0.1];
+    DATA.suits.forEach(function (s, k) {
+      const d = DATA.cards.find(function (c) { return c.suit === s.id && c.rank === 1; });
+      if (!d) return;
+      const c = makeFace({ uid: d.id + '#start', data: d });
+      c.removeAttribute('aria-label');
+      c.style.setProperty('--rot', (rots[k] || 0) + 'deg');
+      c.style.setProperty('--lift', String(lifts[k] || 0));
+      fan.push(c);
+    });
+    el.startFan.replaceChildren.apply(el.startFan, fan);
+    if (best > 0) {
+      el.startBest.textContent = '최고 점수 ' + best.toLocaleString('ko-KR');
+      el.startBest.hidden = false;
+    }
+    el.start.hidden = false;
+    el.app.inert = true;
+    el.startBtn.focus({ preventScroll: true });
+  }
+
+  function hideStart() {
+    el.start.hidden = true;
+    el.app.inert = false;
+    el.stock.focus({ preventScroll: true });
+  }
+
   // ===== 시작 =====
   function init() {
     document.title = FULL_TITLE;
@@ -968,6 +1006,8 @@
     el.wildBtn.addEventListener('click', useWild);
     el.undoBtn.addEventListener('click', undo);
     el.helpBtn.addEventListener('click', showHelp);
+    el.startBtn.addEventListener('click', hideStart);
+    el.startHelpBtn.addEventListener('click', showHelp);
     el.newBtn.addEventListener('click', function () {
       if (!state.over && state.moves > 0) { confirmNewGame(); return; }
       newGame();
@@ -985,6 +1025,7 @@
     preloadImages();
     updateSize();
     newGame();
+    showStart();
   }
 
   // 검사용으로 몇 가지 함수만 열어 둠 (게임 진행에는 쓰지 않음)

@@ -2,10 +2,24 @@
    카드 크기는 --card-w 하나로 전체 배치를 조절한다.
    가로 기준: 맨 아랫줄 10장 + 사이 간격 = 카드 폭 × 약 10.54
    세로 기준: 배치판(카드 높이 × 2.5) + 컨트롤 줄(카드 높이 × 1) = 카드 폭 × 4.9
-   그 밖의 고정 높이(윗줄·아랫단·여백)는 약 112px
+   그 밖의 고정 높이(윗줄·아랫단·여백)는 약 116px
    (개념 연결 설명은 화면 가운데 창으로 띄우므로 토스트 줄이 없음) */
 
+/* 글꼴: 주아(제목·숫자·버튼·카드 이름) + 고운돋움(읽는 글). 둘 다 SIL OFL, 쓰는 글자만 남긴 파일 (tools/subset-fonts.mjs) */
+@font-face {
+  font-family: "Jua";
+  src: url("assets/fonts/jua.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Gowun Dodum";
+  src: url("assets/fonts/gowun-dodum.woff2") format("woff2");
+  font-display: swap;
+}
+
 :root {
+  --font-display: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  --font-text: "Gowun Dodum", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
   /* 색: 크림(종이) 단계 + 남색(잉크) 단계. 그 밖의 색은 단원 색(--suit)과 의미 있는 곳에만 */
   --cream: #FFF8EC;      /* 카드·창 바탕 */
   --paper: #FFFFFF;      /* 창 안의 한 단계 밝은 칸 */
@@ -19,7 +33,7 @@
   /* 팔각 별 (game.js STAR_PATH와 같은 모양): 도움말 머리표 */
   --star: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath d=%27M12.00%200.50L13.30%208.86L16.95%207.05L15.14%2010.70L23.50%2012.00L15.14%2013.30L16.95%2016.95L13.30%2015.14L12.00%2023.50L10.70%2015.14L7.05%2016.95L8.86%2013.30L0.50%2012.00L8.86%2010.70L7.05%207.05L10.70%208.86Z%27/%3E%3C/svg%3E");
   --record: #B5401F;     /* 새 기록 글씨 (크림 위 대비 4.5 이상) */
-  --fixed-h: 112px;
+  --fixed-h: 116px;
   --card-w: clamp(28px, min(calc((100vw - 24px) / 10.6), calc((100dvh - var(--fixed-h)) / 4.9)), 150px);
   --card-h: calc(var(--card-w) * 1.4);
   --sx: calc(var(--card-w) * 1.06);   /* 가로 한 칸 간격 */
@@ -39,7 +53,8 @@
 html, body { margin: 0; height: 100%; }
 
 body {
-  font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  font-family: var(--font-display);
+  font-synthesis: none; /* 글꼴마다 굵기가 하나뿐이라 가짜 굵게 만들지 않음 */
   color: #fff;
   background:
     url("assets/background.webp") center / cover no-repeat fixed,
@@ -591,6 +606,75 @@ body.small-cards .board .card .corner {
   .stats { gap: 12px; }
   .stat .value { font-size: 17px; }
 }
+
+/* ---------- 읽는 글: 고운돋움 ---------- */
+.modal-box p,
+.modal-box li,
+.tip p,
+.link-chip p,
+.credit,
+.rotate-hint,
+.start-best { font-family: var(--font-text); }
+/* 그중 제목처럼 쓰는 줄은 주아 그대로 */
+.modal-box .result-score,
+.modal-box .result-sub,
+.modal-box .link-head { font-family: var(--font-display); }
+
+/* ---------- 시작 화면 ---------- */
+.start {
+  position: fixed;
+  inset: 0;
+  z-index: 55; /* 게임 화면 위, 창(도움말) 아래 */
+  display: flex;
+  flex-direction: column;
+  background:
+    linear-gradient(rgba(16, 22, 48, 0.35), rgba(16, 22, 48, 0.1) 60%),
+    url("assets/background.webp") center / cover no-repeat,
+    linear-gradient(180deg, #1c2856 0%, #2f5a86 45%, #4f8a76 80%, #5f9a62 100%);
+  background-color: #2f5a86;
+}
+.start[hidden] { display: none; }
+.start-inner {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px 16px;
+  text-align: center;
+}
+.start-title {
+  margin: 0;
+  font-size: clamp(40px, min(8vw, 11vh), 88px);
+  font-weight: 400;
+  line-height: 1.1;
+  text-shadow: 0 2px 0 rgba(16, 22, 48, 0.45);
+}
+.start-set {
+  margin: -8px 0 0;
+  font-size: clamp(18px, min(2.6vw, 4vh), 28px);
+  color: var(--focus);
+}
+/* 단원 카드 4장 부채꼴 */
+.start-fan {
+  --w: clamp(72px, min(11vw, 19vh), 132px);
+  display: flex;
+  justify-content: center;
+  margin: 8px 0 12px;
+}
+.start-fan .card {
+  --w: inherit;
+  margin: 0 calc(var(--w) * -0.14);
+  transform: translateY(calc(var(--lift) * var(--w))) rotate(var(--rot));
+  transform-origin: 50% 100%;
+  cursor: default;
+}
+.start-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.start-buttons .btn { min-width: 160px; min-height: 52px; font-size: 20px; font-weight: 400; }
+.start-buttons .btn.primary { background: var(--focus); color: var(--ink); }
+.start-buttons .btn.ghost { background: var(--night); color: #fff; } /* 밝은 지평선 위에서도 읽히게 남색 */
+.start-best { margin: 0; font-size: 16px; color: var(--ink); } /* 밝은 지평선 위라 진한 글씨 */
 
 /* 움직임 줄이기 설정 존중 */
 @media (prefers-reduced-motion: reduce) {

@@ -15,6 +15,8 @@
 
 ## 놀이 방법
 
+게임을 열면 시작 화면이 나옵니다. [시작하기]를 누르면 바로 판이 시작되고, [놀이 방법]으로 규칙을 먼저 볼 수 있습니다.
+
 1. 바닥 카드보다 숫자가 1 크거나 1 작은 카드를 누르면 바닥으로 갑니다. 무늬는 달라도 됩니다.
 2. 8과 1도 이어집니다.
 3. 낼 카드가 없으면 뽑기 더미를 누릅니다. 이때 콤보가 끊깁니다.
@@ -31,6 +33,7 @@ cards.js                         카드 세트 (이 파일만 바꾸면 다른 �
 assets/cards/                    카드 그림 (spade-1.webp … heart-8.webp)
 assets/card-back.webp            카드 뒷면
 assets/background.webp           배경
+assets/fonts/                    글꼴 (주아·고운돋움, 쓰는 글자만 남긴 WOFF2) + OFL.txt
 ```
 
 그림 파일이 없어도 게임은 완전히 동작합니다. 그림이 없는 카드는 단원 색 배경과 큰 무늬 기호로 대신 그립니다.
@@ -111,6 +114,7 @@ Square 1:1.
 
 - 코드: MIT
 - 카드 문구와 그림: CC BY-NC 4.0 (출처 표시, 비영리)
+- 글꼴: 주아(Jua), 고운돋움(Gowun Dodum) — SIL Open Font License 1.1 ([assets/fonts/OFL.txt](assets/fonts/OFL.txt))
 
 자세한 내용은 [LICENSE](LICENSE)를 보세요.
 
