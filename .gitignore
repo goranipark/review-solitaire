@@ -17,3 +17,6 @@ node_modules/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# 기획 문서용 두 번째 git (비공개 저장소 review-solitaire-docs)
+.git-docs/
