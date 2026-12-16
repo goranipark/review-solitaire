@@ -20,3 +20,7 @@ desktop.ini
 
 # 기획 문서용 두 번째 git (비공개 저장소 review-solitaire-docs)
 .git-docs/
+
+# 인디스쿨 소개 글과 캡처 (공개 저장소에 올리지 않음)
+indischool/
+indischool-post.md
