@@ -17,6 +17,13 @@
         <div class="stat"><span class="label">최고</span><span id="best" class="value">0</span></div>
       </div>
       <div class="top-buttons">
+        <!-- 소리 켜기·끄기 (끄면 빗금) -->
+        <button type="button" id="btn-music" class="btn ghost sound-btn" aria-label="배경음악" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="ico" d="M9 18V5l11-2v13"/><circle class="ico" cx="6" cy="18" r="3"/><circle class="ico" cx="17" cy="16" r="3"/><path class="slash" d="M3 3l18 18"/></svg>
+        </button>
+        <button type="button" id="btn-sfx" class="btn ghost sound-btn" aria-label="효과음" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="ico" d="M4 9h4l5-4v14l-5-4H4z"/><path class="ico wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="slash" d="M3 3l18 18"/></svg>
+        </button>
         <button type="button" id="btn-help" class="btn ghost">도움말</button>
         <button type="button" id="btn-new" class="btn">새 게임</button>
       </div>
@@ -88,6 +95,7 @@
   <div id="probe" class="probe" aria-hidden="true"></div>
 
   <script src="cards.js"></script>
+  <script src="sound.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

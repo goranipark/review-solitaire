@@ -24,6 +24,12 @@
   const UNDOS_PER_GAME = 1;
   const STOCK_SHOW = 5; // 뽑기 더미에 쌓아 보여 줄 최대 장수
 
+  // 소리 (sound.js). 파일이 없으면 소리 없이 진행
+  const SOUND = window.SOUND || {
+    play: function () {}, unlock: function () {}, startMusic: function () {},
+    setMusic: function () {}, setSfx: function () {}, musicOn: false, sfxOn: false
+  };
+
   // ===== 배치판 모양 =====
   // 모든 모양은 28장, 가로 10칸(x 0~9) × 4줄(row 0~3) 안에 들어감 → 화면 크기 계산은 그대로
   // 줄마다 반 칸씩 엇갈림: row 0·2는 x가 .5, row 1·3은 정수
@@ -97,6 +103,8 @@
     undoBtn: $('btn-undo'),
     undoPips: $('undo-pips'),
     newBtn: $('btn-new'),
+    musicBtn: $('btn-music'),
+    sfxBtn: $('btn-sfx'),
     helpBtn: $('btn-help'),
     tip: $('tip'),
     modal: $('modal'),
@@ -291,6 +299,7 @@
     state.combo++;
     state.score += 10 * state.combo;
     if (LAYOUT[i].peak) state.score += 50;
+    SOUND.play('play', state.combo); // 콤보만큼 도레미… 한 칸씩 올라감
 
     if (linked) {
       state.score += 30;
@@ -298,6 +307,7 @@
       state.linkCount++;
       state.linkBySuit[card.data.suit]++;
       state.links.push({ from: pair[0].data, to: pair[1].data });
+      SOUND.play('link', state.combo);
       showLinkPopup(pair[0].data, pair[1].data);
     }
 
@@ -314,6 +324,7 @@
     state.waste.push(state.stock.pop());
     state.moves++;
     state.combo = 0; // 뽑기 더미를 쓰면 콤보가 끊김
+    SOUND.play('draw');
     render();
     flyToWaste(flyer);
     afterMove();
@@ -325,6 +336,7 @@
     wildSerial++;
     state.waste.push({ uid: 'wild-' + wildSerial, wild: true });
     state.wildsLeft--;
+    SOUND.play('wild');
     state.moves++;
     // 와일드: 콤보 유지, 점수 없음
     closeModal();
@@ -337,6 +349,7 @@
     restoreSnapshot(undoSnap);
     undoSnap = null;
     state.undoLeft--;
+    SOUND.play('undo');
     closeModal();
     prevFaceUp = null; // 되돌린 뒤에는 뒤집기 애니메이션 없이 그림
     render();
@@ -600,6 +613,7 @@
 
   function shake(node) {
     if (!node) return;
+    SOUND.play('bad');
     node.classList.remove('shake');
     void node.offsetWidth; // 애니메이션 다시 시작
     node.classList.add('shake');
@@ -838,6 +852,7 @@
   }
 
   function showResult(cleared, isNew) {
+    SOUND.play(cleared ? 'clear' : 'end');
     const nodes = [];
     nodes.push(h('h2', '', cleared ? '클리어 · 카드를 모두 치웠어요' : '이번 판은 여기까지예요'));
 
@@ -949,7 +964,8 @@
       '카드를 길게 누르면 개념 설명이 나와요. 마우스는 카드 위에 올려 두면 돼요.',
       '와일드(한 판에 2번): 바닥에 놓으면 다음에 아무 카드나 낼 수 있어요.',
       '되돌리기(한 판에 1번): 바로 전에 한 것을 취소해요.',
-      '배치판의 카드 28장을 모두 치우면 클리어예요.'
+      '배치판의 카드 28장을 모두 치우면 클리어예요.',
+      '콤보가 이어질수록 소리가 도, 레, 미… 한 음씩 올라가요. 윗줄의 음표·스피커 버튼으로 배경음악과 효과음을 켜고 끌 수 있어요.'
     ].forEach(function (t) { ul.append(h('li', '', t)); });
 
     const score = h('p', 'bonus-line', '점수: 카드 1장마다 10 × 콤보 · 개념 연결 +30 · 맨 윗줄 카드 +50 · 클리어 +300 (남은 뽑기 카드 1장마다 +20)');
@@ -993,8 +1009,17 @@
 
   function hideStart() {
     el.start.hidden = true;
+    SOUND.startMusic();
     el.app.inert = false;
     el.stock.focus({ preventScroll: true });
+  }
+
+  // 소리 켜기·끄기 버튼 (저장하지 않음: 새로 열면 다시 켜진 상태)
+  function syncSoundButtons() {
+    el.musicBtn.setAttribute('aria-pressed', String(SOUND.musicOn));
+    el.sfxBtn.setAttribute('aria-pressed', String(SOUND.sfxOn));
+    el.musicBtn.title = SOUND.musicOn ? '배경음악 끄기' : '배경음악 켜기';
+    el.sfxBtn.title = SOUND.sfxOn ? '효과음 끄기' : '효과음 켜기';
   }
 
   // ===== 시작 =====
@@ -1006,6 +1031,13 @@
     el.wildBtn.addEventListener('click', useWild);
     el.undoBtn.addEventListener('click', undo);
     el.helpBtn.addEventListener('click', showHelp);
+    el.musicBtn.addEventListener('click', function () { SOUND.setMusic(!SOUND.musicOn); syncSoundButtons(); });
+    el.sfxBtn.addEventListener('click', function () { SOUND.setSfx(!SOUND.sfxOn); syncSoundButtons(); });
+    if (!window.SOUND) { el.musicBtn.hidden = true; el.sfxBtn.hidden = true; }
+    syncSoundButtons();
+    // 처음 누를 때 오디오를 깨움 (브라우저는 사용자가 누르기 전에는 소리를 못 내게 함)
+    document.addEventListener('pointerdown', SOUND.unlock, true);
+    document.addEventListener('keydown', SOUND.unlock, true);
     el.startBtn.addEventListener('click', hideStart);
     el.startHelpBtn.addEventListener('click', showHelp);
     el.newBtn.addEventListener('click', function () {

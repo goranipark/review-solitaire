@@ -126,6 +126,15 @@ button { font: inherit; }
 .btn:active { transform: translateY(1px); box-shadow: none; }
 .btn:disabled { opacity: 0.4; cursor: default; transform: none; }
 .btn.ghost { background: rgba(255, 255, 255, 0.15); color: #fff; }
+
+/* 소리 켜기·끄기: 아이콘만, 끄면 흐려지고 빗금 */
+.sound-btn { width: 44px; padding: 0; display: inline-grid; place-items: center; }
+.sound-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sound-btn .slash { display: none; }
+.sound-btn[aria-pressed="false"] { background: transparent; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25); }
+.sound-btn[aria-pressed="false"] .ico { opacity: 0.45; }
+.sound-btn[aria-pressed="false"] .wave { display: none; }
+.sound-btn[aria-pressed="false"] .slash { display: inline; }
 .btn:focus-visible, .card:focus-visible, .pile-slot:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 .rotate-hint {
