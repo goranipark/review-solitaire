@@ -545,6 +545,12 @@ body.small-cards .board .card .corner {
 .link-chip summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 10px; }
 .empty-links { font-size: 15px; }
 
+/* 결과 올리기: 점수 글 복사 · 그림 복사 · 그림 저장 */
+.share-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.share-btn { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.share-btn:disabled { opacity: 1; color: var(--navy); }
+.share-hint { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+
 @media (max-width: 520px) {
   .concept-path { grid-template-columns: 1fr; gap: 4px; }
   .path-track .node { width: 22px; height: 22px; font-size: 12px; }

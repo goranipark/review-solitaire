@@ -900,24 +900,38 @@
       nodes.push(h('p', 'empty-links', '이번 판에는 개념 연결이 없었어요. 같은 무늬 카드를 1, 2, 3처럼 순서대로 이어서 내 보세요!'));
     }
 
+    nodes.push(makeShareBox({
+      cleared: cleared, isNew: isNew, score: state.score, best: best,
+      linkCount: state.linkCount, unique: unique, seen: seen
+    }));
+
     const btns = h('div', 'modal-buttons');
     btns.append(button('배치판 보기', closeModal, true), button('새 게임 시작', newGame));
     nodes.push(btns);
     openModal(nodes, { closable: true });
   }
 
-  // 단원 하나의 개념 길: 1 ─ 2 ─ … ─ 8 ─↺ (8→1 되돌이 구간까지 8구간)
-  // 이은 구간은 굵은 실선 + 양 끝 점 채움, 못 이은 구간은 가는 점선 (색만으로 구분하지 않음)
-  function makeConceptPath(suit, seen) {
+  // 단원 하나의 카드(1~8 순서)와 구간별 연결 여부
+  // lit[k]: k번째 카드 → 다음 카드 구간을 이었는지 (마지막은 8→1)
+  function pathLit(suit, seen) {
     const cards = DATA.cards
       .filter(function (c) { return c.suit === suit.id; })
       .sort(function (a, b) { return a.rank - b.rank; });
-    const lit = [];   // lit[k]: k번째 카드 → 다음 카드 구간을 이었는지 (마지막은 8→1)
+    const lit = [];
     for (let k = 0; k < cards.length; k++) {
       const next = cards[(k + 1) % cards.length];
       lit.push(seen.has(cards[k].id + '>' + next.id));
     }
-    const litCount = lit.filter(Boolean).length;
+    return { cards: cards, lit: lit, count: lit.filter(Boolean).length };
+  }
+
+  // 단원 하나의 개념 길: 1 ─ 2 ─ … ─ 8 ─↺ (8→1 되돌이 구간까지 8구간)
+  // 이은 구간은 굵은 실선 + 양 끝 점 채움, 못 이은 구간은 가는 점선 (색만으로 구분하지 않음)
+  function makeConceptPath(suit, seen) {
+    const p = pathLit(suit, seen);
+    const cards = p.cards;
+    const lit = p.lit;
+    const litCount = p.count;
 
     const row = h('div', 'concept-path');
     row.style.setProperty('--suit', suit.color);
@@ -943,6 +957,320 @@
     return row;
   }
 
+  // ===== 결과 올리기 (패들렛 등) =====
+  // 점수 글 복사 · 결과 그림 복사 · 결과 그림 저장. 서버로 보내지 않고, 학생이 직접 붙여 넣음
+  // 그림은 캔버스에 글자·도형만 그림 (카드 그림 파일을 쓰면 file://에서 캔버스가 막혀 저장이 안 됨)
+  const SHARE_W = 1080;
+  const SHARE_H = 1350;
+
+  function makeShareBox(r) {
+    const box = h('div', 'share-box');
+    box.append(h('h3', 'result-sub', '결과 올리기'));
+    const row = h('div', 'share-buttons');
+
+    const textBtn = shareButton('점수 글 복사', function () {
+      return copyText(shareText(r));
+    });
+    row.append(textBtn);
+
+    // 그림 복사는 ClipboardItem을 아는 브라우저에서만 보여 줌
+    if (navigator.clipboard && window.ClipboardItem) {
+      row.append(shareButton('그림 복사', function () {
+        // 클릭 안에서 바로 write를 불러야 하므로 그림은 약속(Promise)으로 넘김
+        const png = drawShareImage(r).then(canvasToBlob);
+        return navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+      }));
+    }
+
+    row.append(shareButton('그림 저장', function () {
+      return drawShareImage(r).then(canvasToBlob).then(function (blob) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = '복습솔리테어-' + r.score + '점.png';
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      });
+    }, '저장했어요'));
+
+    box.append(row, h('p', 'share-hint', '복사한 뒤 패들렛 글쓰기 칸에 붙여 넣어요 (Ctrl+V). 저장한 그림은 파일로 올리면 돼요.'));
+    return box;
+  }
+
+  // 누르면 할 일을 하고, 잠깐 결과를 버튼 글자로 알려 줌
+  function shareButton(label, run, doneLabel) {
+    const b = button(label, function () {
+      if (b.disabled) return;
+      b.disabled = true;
+      let p;
+      try { p = Promise.resolve(run()); } catch (e) { p = Promise.reject(e); }
+      p.then(function () {
+        b.textContent = doneLabel || '복사했어요';
+      }, function () {
+        b.textContent = '안 돼요 · 저장을 써 봐요';
+      }).then(function () {
+        setTimeout(function () {
+          b.textContent = label;
+          b.disabled = false;
+        }, 2000);
+      });
+    }, true);
+    b.classList.add('share-btn');
+    return b;
+  }
+
+  function shareText(r) {
+    const lines = [];
+    lines.push(FULL_TITLE);
+    lines.push('점수 ' + fmt(r.score) + '점' + (r.cleared ? ' · 클리어' : '') + (r.isNew ? ' · 새 기록' : ''));
+    lines.push('개념 연결 ' + r.linkCount + '번');
+    lines.push(DATA.suits.map(function (s) {
+      return sym(s.id) + ' ' + s.short + ' ' + pathLit(s, r.seen).count + '/8';
+    }).join(' · '));
+    if (r.unique.length > 0) {
+      lines.push('이은 개념: ' + r.unique.map(function (l) { return l.from.name + ' → ' + l.to.name; }).join(', '));
+    }
+    return lines.join('\n');
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(function () { return copyTextOld(text); });
+    }
+    return copyTextOld(text);
+  }
+
+  // 클립보드 API가 없거나 막힌 브라우저용 옛 방식
+  function copyTextOld(text) {
+    return new Promise(function (resolve, reject) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      el.modalBox.append(ta); // 창 안에 넣어야 inert에 막히지 않음
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      ta.remove();
+      if (ok) resolve(); else reject(new Error('copy failed'));
+    });
+  }
+
+  function canvasToBlob(canvas) {
+    return new Promise(function (resolve, reject) {
+      canvas.toBlob(function (blob) {
+        if (blob) resolve(blob); else reject(new Error('toBlob failed'));
+      }, 'image/png');
+    });
+  }
+
+  // 글꼴을 다 불러온 뒤 그림 그리기 (글꼴이 늦으면 기본 글꼴로 그림)
+  function drawShareImage(r) {
+    const wait = document.fonts && document.fonts.load
+      ? Promise.all([
+          document.fonts.load('700 40px Sunflower'),
+          document.fonts.load('500 40px Sunflower'),
+          document.fonts.load('40px "Gowun Dodum"')
+        ]).catch(function () {})
+      : Promise.resolve();
+    return wait.then(function () { return paintShare(r); });
+  }
+
+  function paintShare(r) {
+    const W = SHARE_W, H = SHARE_H;
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const g = c.getContext('2d');
+    const css = getComputedStyle(document.documentElement);
+    const col = function (name, fb) { return (css.getPropertyValue(name) || '').trim() || fb; };
+    const CREAM = col('--cream', '#FFF8EC');
+    const INK = col('--ink', '#23263a');
+    const NAVY = col('--navy', '#2E3A78');
+    const MUTED = col('--muted', '#6B6556');
+    const LINE = col('--line-strong', '#C4BCAB');
+    const PAPER = col('--paper', '#FFFFFF');
+    const RECORD = col('--record', '#B5401F');
+    const DISP = '"Sunflower", "Malgun Gothic", sans-serif';
+    const TEXT = '"Gowun Dodum", "Malgun Gothic", sans-serif';
+    const font = function (w, px, fam) { g.font = w + ' ' + px + 'px ' + (fam || DISP); };
+    const M = 72; // 좌우 여백
+
+    // 바탕과 윗띠
+    g.fillStyle = CREAM;
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = NAVY;
+    g.fillRect(0, 0, W, 132);
+    g.textBaseline = 'middle';
+    g.fillStyle = '#fff';
+    font(700, 46);
+    g.fillText(GAME_NAME, M, 68);
+    font(500, 32);
+    g.textAlign = 'right';
+    g.fillText(META.set, W - M, 68);
+    g.textAlign = 'left';
+
+    // 결과 제목 + 점수
+    g.textBaseline = 'alphabetic';
+    g.fillStyle = INK;
+    font(700, 44);
+    g.fillText(r.cleared ? '클리어 · 카드를 모두 치웠어요' : '이번 판 결과', M, 222);
+
+    font(700, 150);
+    g.fillStyle = NAVY;
+    const scoreStr = fmt(r.score);
+    g.fillText(scoreStr, M - 4, 392);
+    const sw = g.measureText(scoreStr).width;
+    font(500, 52);
+    g.fillText('점', M + sw + 8, 392);
+
+    let y = 458;
+    font(500, 34);
+    g.fillStyle = MUTED;
+    const sub = '최고 ' + fmt(r.best) + '   ·   개념 연결 ' + r.linkCount + '번';
+    g.fillText(sub, M, y);
+    if (r.isNew) {
+      const subW = g.measureText(sub).width;
+      font(700, 30);
+      const tag = '새 기록';
+      const tw = g.measureText(tag).width + 36;
+      const tx = M + subW + 24;
+      roundRect(g, tx, y - 34, tw, 46, 23);
+      g.fillStyle = RECORD;
+      g.fill();
+      g.fillStyle = '#fff';
+      g.fillText(tag, tx + 18, y);
+    }
+
+    // 개념 길 (단원 4개)
+    y = 548;
+    g.fillStyle = INK;
+    font(700, 36);
+    g.fillText('개념 길', M, y);
+
+    const trackX0 = 380;
+    const retW = 52;
+    const nodeR = 22;
+    const step = (W - M - retW - trackX0 - nodeR) / 8;
+    DATA.suits.forEach(function (s, i) {
+      const p = pathLit(s, r.seen);
+      const cy = 628 + i * 92;
+      // 단원 이름
+      g.textBaseline = 'middle';
+      g.fillStyle = s.color;
+      font(700, 34);
+      g.fillText(s.symbol + '︎', M, cy);
+      g.fillStyle = INK;
+      font(500, 30);
+      g.fillText(s.short, M + 40, cy);
+      g.fillStyle = MUTED;
+      font(500, 26);
+      g.textAlign = 'right';
+      g.fillText(p.count + '/8', trackX0 - 32, cy);
+      g.textAlign = 'left';
+
+      const xs = p.cards.map(function (_, k) { return trackX0 + nodeR + k * step; });
+      const endX = xs[7] + step; // ↺1 자리
+      // 구간: 이은 곳은 굵은 실선, 못 이은 곳은 가는 점선
+      p.lit.forEach(function (on, k) {
+        const x1 = xs[k] + nodeR;
+        const x2 = (k < 7 ? xs[k + 1] : endX) - nodeR;
+        g.beginPath();
+        g.moveTo(x1, cy);
+        g.lineTo(x2, cy);
+        if (on) {
+          g.setLineDash([]);
+          g.lineWidth = 9;
+          g.strokeStyle = s.color;
+        } else {
+          g.setLineDash([7, 7]);
+          g.lineWidth = 3;
+          g.strokeStyle = LINE;
+        }
+        g.stroke();
+      });
+      g.setLineDash([]);
+      // 점: 양옆 구간 중 하나라도 이었으면 채움
+      xs.forEach(function (x, k) {
+        const on = p.lit[k] || p.lit[(k + 7) % 8];
+        g.beginPath();
+        g.arc(x, cy, nodeR, 0, Math.PI * 2);
+        g.fillStyle = on ? s.color : PAPER;
+        g.fill();
+        g.lineWidth = 3;
+        g.strokeStyle = on ? s.color : LINE;
+        g.stroke();
+        g.fillStyle = on ? '#fff' : MUTED;
+        font(700, 24);
+        g.textAlign = 'center';
+        g.fillText(String(k + 1), x, cy + 1);
+        g.textAlign = 'left';
+      });
+      g.fillStyle = p.lit[7] ? s.color : MUTED;
+      font(700, 26);
+      g.fillText('↺1', endX - nodeR + 6, cy);
+    });
+
+    // 이번 판에 이은 개념
+    g.textBaseline = 'alphabetic';
+    y = 1030;
+    g.fillStyle = INK;
+    font(700, 36);
+    g.fillText('이번 판에 이은 개념', M, y);
+    y += 58;
+    if (r.unique.length === 0) {
+      g.fillStyle = MUTED;
+      font(400, 30, TEXT);
+      g.fillText('이번 판에는 개념 연결이 없었어요.', M, y);
+    } else {
+      const maxRows = 3;
+      const colW = (W - M * 2) / 2;
+      const shown = r.unique.slice(0, maxRows * 2);
+      shown.forEach(function (l, k) {
+        const x = M + (k % 2) * colW;
+        const ly = y + Math.floor(k / 2) * 50;
+        g.fillStyle = SUIT[l.from.suit].color;
+        font(700, 28);
+        g.fillText(SUIT[l.from.suit].symbol + '︎', x, ly);
+        g.fillStyle = INK;
+        font(400, 28, TEXT);
+        fitText(g, l.from.name + ' → ' + l.to.name, x + 36, ly, colW - 52);
+      });
+      if (r.unique.length > shown.length) {
+        g.fillStyle = MUTED;
+        font(400, 26, TEXT);
+        g.fillText('그리고 ' + (r.unique.length - shown.length) + '개 더', M, y + maxRows * 50);
+      }
+    }
+
+    // 아랫줄: 날짜
+    const d = new Date();
+    g.fillStyle = MUTED;
+    font(400, 24, TEXT);
+    g.fillText(d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '.', M, H - 44);
+    return c;
+  }
+
+  // 칸보다 길면 끝을 …로 줄임
+  function fitText(g, text, x, y, maxW) {
+    if (g.measureText(text).width <= maxW) { g.fillText(text, x, y); return; }
+    let t = text;
+    while (t.length > 1 && g.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+    g.fillText(t + '…', x, y);
+  }
+
+  function roundRect(g, x, y, w, hh, rad) {
+    g.beginPath();
+    g.moveTo(x + rad, y);
+    g.arcTo(x + w, y, x + w, y + hh, rad);
+    g.arcTo(x + w, y + hh, x, y + hh, rad);
+    g.arcTo(x, y + hh, x, y, rad);
+    g.arcTo(x, y, x + w, y, rad);
+    g.closePath();
+  }
+
   // 하던 판이 있을 때 새 게임 확인 (버튼에 할 일을 적어 헷갈리지 않게)
   function confirmNewGame() {
     const btns = h('div', 'modal-buttons');
@@ -965,7 +1293,8 @@
       '와일드(한 판에 2번): 바닥에 놓으면 다음에 아무 카드나 낼 수 있어요.',
       '되돌리기(한 판에 1번): 바로 전에 한 것을 취소해요.',
       '배치판의 카드 28장을 모두 치우면 클리어예요.',
-      '콤보가 이어질수록 소리가 도, 레, 미… 한 음씩 올라가요. 윗줄의 음표·스피커 버튼으로 배경음악과 효과음을 켜고 끌 수 있어요.'
+      '콤보가 이어질수록 소리가 도, 레, 미… 한 음씩 올라가요. 윗줄의 음표·스피커 버튼으로 배경음악과 효과음을 켜고 끌 수 있어요.',
+      '판이 끝나면 결과 화면에서 점수 글이나 결과 그림을 복사하거나 저장해서 패들렛에 올릴 수 있어요.'
     ].forEach(function (t) { ul.append(h('li', '', t)); });
 
     const score = h('p', 'bonus-line', '점수: 카드 1장마다 10 × 콤보 · 개념 연결 +30 · 맨 윗줄 카드 +50 · 클리어 +300 (남은 뽑기 카드 1장마다 +20)');
